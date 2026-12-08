@@ -23,18 +23,23 @@ export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps)
     reducedMotion,
   });
 
+  const shaderTilt = useMemo(
+    () => ({ x: tilt.y / 14, y: tilt.x / 10 }),
+    [tilt.x, tilt.y],
+  );
+
   const transform = useMemo(() => {
     const flip = flipped ? 180 : 0;
     const lift = reducedMotion ? 0 : Math.sin((tilt.x + tilt.y) * 0.08) * 6;
     return `perspective(1200px) translateY(${lift}px) rotateX(${tilt.x}deg) rotateY(${tilt.y + flip}deg)`;
   }, [flipped, reducedMotion, tilt.x, tilt.y]);
 
+  // Soft contact shadow — readable on pure black via a faint grey lift.
   const shadow = useMemo(() => {
-    const ox = tilt.y * 1.4;
-    const oy = 28 + tilt.x * 1.1;
-    const blur = 48 + Math.abs(tilt.x) + Math.abs(tilt.y);
-    const spread = 8 + Math.abs(tilt.y) * 0.2;
-    return `${ox}px ${oy}px ${blur}px ${spread}px rgba(0,0,0,0.55)`;
+    const ox = tilt.y * 1.2;
+    const oy = 26 + tilt.x * 0.9;
+    const blur = 42 + Math.abs(tilt.x) + Math.abs(tilt.y);
+    return `${ox}px ${oy}px ${blur}px 2px rgba(255,255,255,0.045), ${ox * 0.4}px ${oy + 8}px ${blur + 20}px 10px rgba(0,0,0,0.85)`;
   }, [tilt.x, tilt.y]);
 
   const displayNumber =
@@ -47,13 +52,12 @@ export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps)
 
   return (
     <div className="relative mx-auto w-full max-w-[420px]">
-      {/* Soft ground shadow that tracks tilt */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-[8%] right-[8%] bottom-[-6%] h-[18%] rounded-[50%] bg-black/50 blur-2xl transition-[transform,opacity] duration-150"
+        className="pointer-events-none absolute left-[10%] right-[10%] bottom-[-5%] h-[16%] rounded-[50%] bg-[#1a1a1a] blur-2xl"
         style={{
-          transform: `translate3d(${tilt.y * 1.8}px, ${Math.max(0, -tilt.x) * 0.6}px, 0) scale(${1 + Math.abs(tilt.y) * 0.01})`,
-          opacity: 0.55 + Math.abs(tilt.x) * 0.02,
+          transform: `translate3d(${tilt.y * 1.6}px, ${Math.max(0, -tilt.x) * 0.5}px, 0) scale(${1 + Math.abs(tilt.y) * 0.008})`,
+          opacity: 0.7 + Math.abs(tilt.x) * 0.015,
         }}
       />
 
@@ -63,7 +67,6 @@ export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps)
         {...handlers}
         onPointerDown={(event) => {
           handlers.onPointerDown(event);
-          // iOS requires a user gesture for DeviceOrientation permission.
           void enableGyro();
         }}
       >
@@ -78,10 +81,11 @@ export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps)
           {/* Front */}
           <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 [backface-visibility:hidden]">
             <ShaderSurface
+              face="front"
               pointer={pointer}
-              tilt={{ x: tilt.y / 14, y: tilt.x / 10 }}
+              tilt={shaderTilt}
               reducedMotion={reducedMotion}
-              active
+              active={!flipped}
             />
             <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
               <div className="flex items-start justify-between">
@@ -126,7 +130,13 @@ export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps)
 
           {/* Back */}
           <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-            <div className="card-back-fallback absolute inset-0" />
+            <ShaderSurface
+              face="back"
+              pointer={pointer}
+              tilt={shaderTilt}
+              reducedMotion={reducedMotion}
+              active={flipped}
+            />
             <div className="relative z-10 flex h-full flex-col pt-6">
               <div className="h-12 w-full bg-black/90" />
               <div className="mt-6 flex items-center justify-end px-6">

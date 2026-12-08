@@ -11,6 +11,7 @@ import cardSheenShader from "@/shaders/card-sheen.wgsl";
 import { logRenderPath, probeWebGpu } from "@/lib/webgpu";
 
 export type PointerNorm = { x: number; y: number };
+export type CardFace = "front" | "back";
 
 export type CardSheenHandle = {
   ready: Promise<void>;
@@ -24,8 +25,11 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Starts the card sheen loop on `canvas`. Call the returned dispose to tear down. */
-export function startCardSheen(canvas: HTMLCanvasElement): CardSheenHandle {
+/** Starts the card mesh+sheen loop on `canvas`. */
+export function startCardSheen(
+  canvas: HTMLCanvasElement,
+  face: CardFace = "front",
+): CardSheenHandle {
   let disposed = false;
   let gpu: Gpu | undefined;
   let loop: FrameLoopHandle | undefined;
@@ -43,7 +47,7 @@ export function startCardSheen(canvas: HTMLCanvasElement): CardSheenHandle {
 
   const ready = (async () => {
     const probe = await probeWebGpu();
-    logRenderPath("card sheen", probe);
+    logRenderPath(`card surface (${face})`, probe);
     if (probe.path !== "webgpu") {
       throw new Error(`WebGPU unavailable: ${probe.reason}`);
     }
@@ -57,13 +61,14 @@ export function startCardSheen(canvas: HTMLCanvasElement): CardSheenHandle {
 
     const canvasSurface = surface(context, canvas, { dpr: [1, 2] });
     const sheen = effect(context, cardSheenShader, {
-      label: "card-sheen",
+      label: `card-surface-${face}`,
       set: {
         params: {
           time: 0,
           reduced_motion: prefersReducedMotion() ? 1 : 0,
           pointer: [pointer.x, pointer.y],
           tilt: [tilt.x, tilt.y],
+          face: face === "back" ? 1 : 0,
         },
       },
     });
@@ -92,6 +97,7 @@ export function startCardSheen(canvas: HTMLCanvasElement): CardSheenHandle {
             time: time.time,
             pointer: [pointer.x, pointer.y],
             tilt: [tilt.x, tilt.y],
+            face: face === "back" ? 1 : 0,
           },
         });
         frame.pass(canvasSurface, sheen);

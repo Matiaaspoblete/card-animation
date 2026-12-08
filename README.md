@@ -1,15 +1,14 @@
 # Card
 
-A flipping credit-card demo with a Vercel-grade UI and a WebGPU iridescent sheen powered by [vgpu](https://vgpu.sh).
+Flipping credit-card demo on a plain black page. The card surface uses a vgpu mesh gradient + iridescent sheen (CSS animated fallback when WebGPU is unavailable).
 
 ## Features
 
-- Geist typography, black/white palette, subtle grid background
-- Pointer-driven 3D tilt and smooth flip (CVV focus)
-- `vgpu` fragment shader surface with noise + holographic sheen
-- CSS gradient fallback when WebGPU is unavailable
-- Respects `prefers-reduced-motion`
-- Client-only GPU init (no SSR crashes)
+- Plain `#000` page background
+- Idle 3D float, pointer/touch tilt, optional gyro
+- Mesh + sheen on front and back faces
+- Animated CSS fallback path
+- Respects `prefers-reduced-motion` (reduced, not frozen)
 - Demo data only (`4242 4242 4242 4242`)
 
 ## Develop
