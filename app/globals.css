@@ -5,7 +5,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-background: #050506;
+  --color-background: #000000;
   --color-foreground: #fafafa;
   --color-border: rgba(255, 255, 255, 0.1);
   --color-ring: rgba(255, 255, 255, 0.2);
@@ -18,159 +18,89 @@
 
   html,
   body {
-    @apply min-h-dvh bg-background text-foreground;
+    @apply min-h-dvh bg-black text-foreground;
   }
 
   body {
     font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    background: #000;
   }
 }
 
-/* ---- Animated CSS fallbacks (non-WebGPU phones / Safari) ---- */
+/* ---- Animated mesh + sheen on the card (CSS fallback) ---- */
 
-@keyframes sheen-drift {
+@keyframes card-mesh-drift {
   0% {
     background-position:
-      0% 40%,
-      100% 20%,
-      40% 80%,
+      0% 30%,
+      100% 10%,
+      40% 90%,
+      70% 50%,
       0% 0%;
   }
   50% {
     background-position:
-      80% 20%,
-      10% 70%,
-      70% 30%,
+      70% 20%,
+      20% 80%,
+      80% 40%,
+      30% 60%,
       0% 0%;
   }
   100% {
     background-position:
-      0% 40%,
-      100% 20%,
-      40% 80%,
+      0% 30%,
+      100% 10%,
+      40% 90%,
+      70% 50%,
       0% 0%;
   }
 }
 
-@keyframes ambient-breathe {
-  0% {
-    transform: translate3d(-4%, -2%, 0) scale(1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(5%, 3%, 0) scale(1.08);
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate3d(-4%, -2%, 0) scale(1);
-    opacity: 0.55;
-  }
-}
-
-@keyframes ambient-pulse-b {
-  0% {
-    transform: translate3d(6%, 4%, 0) scale(1.05);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translate3d(-3%, -5%, 0) scale(0.96);
-    opacity: 0.65;
-  }
-  100% {
-    transform: translate3d(6%, 4%, 0) scale(1.05);
-    opacity: 0.35;
-  }
-}
-
-.card-sheen-fallback {
+.card-mesh-fallback {
   --sheen-x: 50%;
   --sheen-y: 45%;
-  background-color: #0c0d10;
+  background-color: #0a0b0d;
   background-image:
     radial-gradient(
-      90% 70% at var(--sheen-x) var(--sheen-y),
-      rgba(210, 220, 235, 0.34),
+      95% 75% at var(--sheen-x) var(--sheen-y),
+      rgba(220, 228, 240, 0.32),
+      transparent 56%
+    ),
+    radial-gradient(
+      80% 65% at 12% 18%,
+      rgba(90, 100, 120, 0.45),
       transparent 58%
     ),
     radial-gradient(
-      70% 55% at 15% 20%,
-      rgba(160, 175, 195, 0.18),
+      70% 55% at 88% 78%,
+      rgba(70, 78, 95, 0.4),
       transparent 55%
     ),
     radial-gradient(
-      60% 50% at 85% 75%,
-      rgba(140, 150, 170, 0.16),
-      transparent 50%
+      55% 45% at 55% 40%,
+      rgba(140, 150, 170, 0.18),
+      transparent 60%
     ),
-    linear-gradient(135deg, #1a1c20 0%, #0c0d10 42%, #15171c 72%, #090a0c 100%);
+    linear-gradient(145deg, #1c1e24 0%, #0a0b0d 38%, #14161c 68%, #070809 100%);
   background-size:
-    160% 160%,
+    170% 170%,
+    150% 150%,
     140% 140%,
-    130% 130%,
+    160% 160%,
     100% 100%;
-  animation: sheen-drift 7.5s ease-in-out infinite;
-  transition: background-position 120ms linear;
+  animation: card-mesh-drift 8s ease-in-out infinite;
 }
 
-.card-sheen-fallback--calm {
-  animation-duration: 16s;
-  opacity: 0.92;
+.card-mesh-fallback--back {
+  filter: saturate(0.85) brightness(0.92);
 }
 
-.card-back-fallback {
-  background-image: linear-gradient(
-    135deg,
-    #1a1c20 0%,
-    #0c0d10 42%,
-    #15171c 72%,
-    #090a0c 100%
-  );
-}
-
-.ambient-glow-fallback {
-  background:
-    radial-gradient(
-      55% 45% at 50% 42%,
-      rgba(180, 190, 210, 0.16),
-      transparent 70%
-    ),
-    radial-gradient(
-      40% 35% at 30% 60%,
-      rgba(120, 140, 170, 0.1),
-      transparent 70%
-    ),
-    radial-gradient(
-      35% 30% at 70% 30%,
-      rgba(150, 160, 180, 0.1),
-      transparent 70%
-    );
-  animation: ambient-breathe 9s ease-in-out infinite;
-}
-
-.ambient-glow-fallback::after {
-  content: "";
-  position: absolute;
-  inset: -10%;
-  background: radial-gradient(
-    40% 35% at 65% 55%,
-    rgba(200, 210, 225, 0.1),
-    transparent 70%
-  );
-  animation: ambient-pulse-b 11s ease-in-out infinite;
-}
-
-.ambient-glow-fallback--calm,
-.ambient-glow-fallback--calm::after {
+.card-mesh-fallback--calm {
   animation-duration: 18s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-sheen-fallback {
-    animation-duration: 18s;
-  }
-
-  .ambient-glow-fallback,
-  .ambient-glow-fallback::after {
-    animation-duration: 22s;
+  .card-mesh-fallback {
+    animation-duration: 20s;
   }
 }
