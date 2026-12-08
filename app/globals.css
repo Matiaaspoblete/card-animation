@@ -24,15 +24,153 @@
   body {
     font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+/* ---- Animated CSS fallbacks (non-WebGPU phones / Safari) ---- */
+
+@keyframes sheen-drift {
+  0% {
+    background-position:
+      0% 40%,
+      100% 20%,
+      40% 80%,
+      0% 0%;
+  }
+  50% {
+    background-position:
+      80% 20%,
+      10% 70%,
+      70% 30%,
+      0% 0%;
+  }
+  100% {
+    background-position:
+      0% 40%,
+      100% 20%,
+      40% 80%,
+      0% 0%;
+  }
+}
+
+@keyframes ambient-breathe {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.08);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.55;
+  }
+}
+
+@keyframes ambient-pulse-b {
+  0% {
+    transform: translate3d(6%, 4%, 0) scale(1.05);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(-3%, -5%, 0) scale(0.96);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(6%, 4%, 0) scale(1.05);
+    opacity: 0.35;
+  }
+}
+
+.card-sheen-fallback {
+  --sheen-x: 50%;
+  --sheen-y: 45%;
+  background-color: #0c0d10;
+  background-image:
+    radial-gradient(
+      90% 70% at var(--sheen-x) var(--sheen-y),
+      rgba(210, 220, 235, 0.34),
+      transparent 58%
+    ),
+    radial-gradient(
+      70% 55% at 15% 20%,
+      rgba(160, 175, 195, 0.18),
+      transparent 55%
+    ),
+    radial-gradient(
+      60% 50% at 85% 75%,
+      rgba(140, 150, 170, 0.16),
+      transparent 50%
+    ),
+    linear-gradient(135deg, #1a1c20 0%, #0c0d10 42%, #15171c 72%, #090a0c 100%);
+  background-size:
+    160% 160%,
+    140% 140%,
+    130% 130%,
+    100% 100%;
+  animation: sheen-drift 7.5s ease-in-out infinite;
+  transition: background-position 120ms linear;
+}
+
+.card-sheen-fallback--calm {
+  animation-duration: 16s;
+  opacity: 0.92;
+}
+
+.card-back-fallback {
+  background-image: linear-gradient(
+    135deg,
+    #1a1c20 0%,
+    #0c0d10 42%,
+    #15171c 72%,
+    #090a0c 100%
+  );
+}
+
+.ambient-glow-fallback {
+  background:
+    radial-gradient(
+      55% 45% at 50% 42%,
+      rgba(180, 190, 210, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 35% at 30% 60%,
+      rgba(120, 140, 170, 0.1),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 30% at 70% 30%,
+      rgba(150, 160, 180, 0.1),
+      transparent 70%
+    );
+  animation: ambient-breathe 9s ease-in-out infinite;
+}
+
+.ambient-glow-fallback::after {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(
+    40% 35% at 65% 55%,
+    rgba(200, 210, 225, 0.1),
+    transparent 70%
+  );
+  animation: ambient-pulse-b 11s ease-in-out infinite;
+}
+
+.ambient-glow-fallback--calm,
+.ambient-glow-fallback--calm::after {
+  animation-duration: 18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-sheen-fallback {
+    animation-duration: 18s;
+  }
+
+  .ambient-glow-fallback,
+  .ambient-glow-fallback::after {
+    animation-duration: 22s;
   }
 }

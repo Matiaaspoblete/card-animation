@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo } from "react";
 import { ShaderSurface } from "./ShaderSurface";
+import { useCardMotion } from "@/hooks/useCardMotion";
 
 export type CardDetails = {
   cardNumber: string;
@@ -17,44 +18,24 @@ type CreditCardProps = {
   reducedMotion: boolean;
 };
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-const REST_POINTER = { x: 0.18, y: -0.12 };
-const REST_TILT = { x: 0, y: 0 };
-
 export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps) {
-  const [tilt, setTilt] = useState(REST_TILT);
-  const [pointer, setPointer] = useState(REST_POINTER);
-
-  const activeTilt = reducedMotion ? REST_TILT : tilt;
-  const activePointer = reducedMotion ? REST_POINTER : pointer;
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !event.isPrimary) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const nx = (event.clientX - rect.left) / rect.width;
-    const ny = (event.clientY - rect.top) / rect.height;
-    setTilt({
-      x: clamp((0.5 - ny) * 14, -10, 10),
-      y: clamp((nx - 0.5) * 18, -14, 14),
-    });
-    setPointer({
-      x: clamp((nx - 0.5) * 2, -1, 1),
-      y: clamp((ny - 0.5) * 2, -1, 1),
-    });
-  };
-
-  const onPointerLeave = () => {
-    setTilt(REST_TILT);
-    setPointer(REST_POINTER);
-  };
+  const { tilt, pointer, gyroEnabled, handlers, enableGyro } = useCardMotion({
+    reducedMotion,
+  });
 
   const transform = useMemo(() => {
     const flip = flipped ? 180 : 0;
-    return `perspective(1200px) rotateX(${activeTilt.x}deg) rotateY(${activeTilt.y + flip}deg)`;
-  }, [flipped, activeTilt.x, activeTilt.y]);
+    const lift = reducedMotion ? 0 : Math.sin((tilt.x + tilt.y) * 0.08) * 6;
+    return `perspective(1200px) translateY(${lift}px) rotateX(${tilt.x}deg) rotateY(${tilt.y + flip}deg)`;
+  }, [flipped, reducedMotion, tilt.x, tilt.y]);
+
+  const shadow = useMemo(() => {
+    const ox = tilt.y * 1.4;
+    const oy = 28 + tilt.x * 1.1;
+    const blur = 48 + Math.abs(tilt.x) + Math.abs(tilt.y);
+    const spread = 8 + Math.abs(tilt.y) * 0.2;
+    return `${ox}px ${oy}px ${blur}px ${spread}px rgba(0,0,0,0.55)`;
+  }, [tilt.x, tilt.y]);
 
   const displayNumber =
     details.cardNumber.trim().length > 0
@@ -65,90 +46,112 @@ export function CreditCard({ details, flipped, reducedMotion }: CreditCardProps)
   const displayExpiry = `${details.expiryMonth || "MM"}/${details.expiryYear || "YY"}`;
 
   return (
-    <div
-      className="relative mx-auto w-full max-w-[420px] [perspective:1200px]"
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
-      style={{ touchAction: "none" }}
-    >
+    <div className="relative mx-auto w-full max-w-[420px]">
+      {/* Soft ground shadow that tracks tilt */}
       <div
-        className="relative aspect-[1.586/1] w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] motion-reduce:transition-none"
+        aria-hidden
+        className="pointer-events-none absolute left-[8%] right-[8%] bottom-[-6%] h-[18%] rounded-[50%] bg-black/50 blur-2xl transition-[transform,opacity] duration-150"
         style={{
-          transform,
-          transitionDuration: reducedMotion ? "0ms" : undefined,
+          transform: `translate3d(${tilt.y * 1.8}px, ${Math.max(0, -tilt.x) * 0.6}px, 0) scale(${1 + Math.abs(tilt.y) * 0.01})`,
+          opacity: 0.55 + Math.abs(tilt.x) * 0.02,
+        }}
+      />
+
+      <div
+        className="relative [perspective:1200px]"
+        style={{ touchAction: "none" }}
+        {...handlers}
+        onPointerDown={(event) => {
+          handlers.onPointerDown(event);
+          // iOS requires a user gesture for DeviceOrientation permission.
+          void enableGyro();
         }}
       >
-        {/* Front */}
-        <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.55)] [backface-visibility:hidden]">
-          <ShaderSurface
-            pointer={activePointer}
-            tilt={{ x: activeTilt.y / 14, y: activeTilt.x / 10 }}
-            active
-          />
-          <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
-            <div className="flex items-start justify-between">
-              <div className="h-9 w-12 rounded-md border border-white/15 bg-[linear-gradient(135deg,#c9ccd3_0%,#8b909a_45%,#d7dae0_100%)] opacity-90 shadow-inner" />
-              <span className="font-mono text-[10px] tracking-[0.28em] text-white/45">
-                DEMO
-              </span>
-            </div>
-
-            <div className="space-y-5">
-              <p className="font-mono text-[clamp(1.05rem,4.2vw,1.45rem)] tracking-[0.18em] text-white/95">
-                {displayNumber}
-              </p>
-              <div className="flex items-end justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="mb-1 text-[9px] uppercase tracking-[0.22em] text-white/40">
-                    Cardholder
-                  </p>
-                  <p className="truncate font-mono text-sm tracking-wider text-white/90">
-                    {displayName}
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="mb-1 text-[9px] uppercase tracking-[0.22em] text-white/40">
-                    Expires
-                  </p>
-                  <p className="font-mono text-sm tracking-wider text-white/90">
-                    {displayExpiry}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-xs tracking-[0.18em] text-white/50">vercel</span>
-              <VisaMark />
-            </div>
-          </div>
-        </div>
-
-        {/* Back */}
-        <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.55)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage:
-                "linear-gradient(135deg, #1a1c20 0%, #0c0d10 42%, #15171c 72%, #090a0c 100%)",
-            }}
-          />
-          <div className="relative z-10 flex h-full flex-col pt-6">
-            <div className="h-12 w-full bg-black/90" />
-            <div className="mt-6 flex items-center justify-end px-6">
-              <div className="flex h-10 w-[70%] items-center justify-end rounded-sm bg-[#f4f4f5] px-3">
-                <span className="font-mono text-sm tracking-[0.3em] text-black">
-                  {details.cvv || "•••"}
+        <div
+          className="relative aspect-[1.586/1] w-full [transform-style:preserve-3d] will-change-transform"
+          style={{
+            transform,
+            boxShadow: shadow,
+            borderRadius: 18,
+          }}
+        >
+          {/* Front */}
+          <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 [backface-visibility:hidden]">
+            <ShaderSurface
+              pointer={pointer}
+              tilt={{ x: tilt.y / 14, y: tilt.x / 10 }}
+              reducedMotion={reducedMotion}
+              active
+            />
+            <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
+              <div className="flex items-start justify-between">
+                <div className="h-9 w-12 rounded-md border border-white/15 bg-[linear-gradient(135deg,#c9ccd3_0%,#8b909a_45%,#d7dae0_100%)] opacity-90 shadow-inner" />
+                <span className="font-mono text-[10px] tracking-[0.28em] text-white/45">
+                  DEMO
                 </span>
               </div>
+
+              <div className="space-y-5">
+                <p className="font-mono text-[clamp(1.05rem,4.2vw,1.45rem)] tracking-[0.18em] text-white/95">
+                  {displayNumber}
+                </p>
+                <div className="flex items-end justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="mb-1 text-[9px] uppercase tracking-[0.22em] text-white/40">
+                      Cardholder
+                    </p>
+                    <p className="truncate font-mono text-sm tracking-wider text-white/90">
+                      {displayName}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="mb-1 text-[9px] uppercase tracking-[0.22em] text-white/40">
+                      Expires
+                    </p>
+                    <p className="font-mono text-sm tracking-wider text-white/90">
+                      {displayExpiry}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs tracking-[0.18em] text-white/50">
+                  vercel
+                </span>
+                <VisaMark />
+              </div>
             </div>
-            <div className="mt-auto space-y-1 px-6 pb-6 text-[10px] leading-relaxed text-white/35">
-              <p>Demo card · obviously fake data · not for real transactions.</p>
-              <p>Authorized for UI previews only.</p>
+          </div>
+
+          {/* Back */}
+          <div className="absolute inset-0 overflow-hidden rounded-[18px] border border-white/10 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+            <div className="card-back-fallback absolute inset-0" />
+            <div className="relative z-10 flex h-full flex-col pt-6">
+              <div className="h-12 w-full bg-black/90" />
+              <div className="mt-6 flex items-center justify-end px-6">
+                <div className="flex h-10 w-[70%] items-center justify-end rounded-sm bg-[#f4f4f5] px-3">
+                  <span className="font-mono text-sm tracking-[0.3em] text-black">
+                    {details.cvv || "•••"}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-auto space-y-1 px-6 pb-6 text-[10px] leading-relaxed text-white/35">
+                <p>
+                  Demo card · obviously fake data · not for real transactions.
+                </p>
+                <p>Authorized for UI previews only.</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      <p className="mt-5 text-center font-mono text-[10px] tracking-[0.18em] text-white/30 lg:hidden">
+        {gyroEnabled
+          ? "GYRO ON · DRAG TO TILT · CVV TO FLIP"
+          : "DRAG TO TILT · TAP FOR GYRO · CVV TO FLIP"}
+      </p>
     </div>
   );
 }

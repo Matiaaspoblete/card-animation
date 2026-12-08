@@ -8,6 +8,7 @@ import {
   type Gpu,
 } from "vgpu";
 import cardSheenShader from "@/shaders/card-sheen.wgsl";
+import { logRenderPath, probeWebGpu } from "@/lib/webgpu";
 
 export type PointerNorm = { x: number; y: number };
 
@@ -41,6 +42,12 @@ export function startCardSheen(canvas: HTMLCanvasElement): CardSheenHandle {
   };
 
   const ready = (async () => {
+    const probe = await probeWebGpu();
+    logRenderPath("card sheen", probe);
+    if (probe.path !== "webgpu") {
+      throw new Error(`WebGPU unavailable: ${probe.reason}`);
+    }
+
     const context = await init();
     if (disposed) {
       context.dispose();
@@ -89,7 +96,7 @@ export function startCardSheen(canvas: HTMLCanvasElement): CardSheenHandle {
         });
         frame.pass(canvasSurface, sheen);
       },
-      { fps: motionQuery.matches ? 12 : 60 },
+      { fps: motionQuery.matches ? 24 : 60 },
     );
   })().catch((error: unknown) => {
     if (disposed) return;

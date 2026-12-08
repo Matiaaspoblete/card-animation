@@ -9,14 +9,7 @@ type ShaderSurfaceProps = {
   pointer: PointerNorm;
   tilt: PointerNorm;
   active?: boolean;
-};
-
-const FALLBACK_STYLE: CSSProperties = {
-  backgroundImage: `
-    radial-gradient(120% 80% at 20% 15%, rgba(180, 190, 210, 0.18), transparent 55%),
-    radial-gradient(90% 70% at 85% 80%, rgba(140, 150, 170, 0.12), transparent 50%),
-    linear-gradient(135deg, #1a1c20 0%, #0c0d10 42%, #15171c 72%, #090a0c 100%)
-  `,
+  reducedMotion?: boolean;
 };
 
 export function ShaderSurface({
@@ -24,6 +17,7 @@ export function ShaderSurface({
   pointer,
   tilt,
   active = true,
+  reducedMotion = false,
 }: ShaderSurfaceProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handleRef = useRef<CardSheenHandle | null>(null);
@@ -40,13 +34,23 @@ export function ShaderSurface({
       if (cancelled) return;
       handle = startCardSheen(canvas);
       handleRef.current = handle;
-      void handle.ready.catch((error: unknown) => {
-        if (cancelled) return;
-        console.warn("WebGPU card sheen unavailable; using CSS fallback.", error);
-        setUseFallback(true);
-        handle?.dispose();
-        handleRef.current = null;
-      });
+      void handle.ready
+        .then(() => {
+          if (cancelled) return;
+          if (process.env.NODE_ENV !== "production") {
+            console.info("[card] card sheen: WebGPU path active");
+          }
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          console.warn(
+            "[card] card sheen: CSS fallback path active",
+            error,
+          );
+          setUseFallback(true);
+          handle?.dispose();
+          handleRef.current = null;
+        });
     });
 
     return () => {
@@ -64,6 +68,9 @@ export function ShaderSurface({
     handleRef.current?.setTilt(tilt);
   }, [tilt]);
 
+  const sheenX = `${50 + pointer.x * 28}%`;
+  const sheenY = `${45 + pointer.y * 22}%`;
+
   return (
     <div className={cn("absolute inset-0 overflow-hidden", className)} aria-hidden>
       <canvas
@@ -73,14 +80,22 @@ export function ShaderSurface({
           useFallback || !active ? "opacity-0" : "opacity-100",
         )}
       />
+
+      {/* Animated CSS fallback — always mounted so path switches are seamless */}
       <div
         className={cn(
-          "absolute inset-0 transition-opacity duration-500",
+          "card-sheen-fallback absolute inset-0",
           useFallback || !active ? "opacity-100" : "opacity-0",
+          reducedMotion && "card-sheen-fallback--calm",
         )}
-        style={FALLBACK_STYLE}
+        style={
+          {
+            "--sheen-x": sheenX,
+            "--sheen-y": sheenY,
+          } as CSSProperties
+        }
       />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.04),transparent_35%,rgba(0,0,0,0.25))]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent_35%,rgba(0,0,0,0.28))]" />
     </div>
   );
 }

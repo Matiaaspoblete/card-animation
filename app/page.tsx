@@ -6,6 +6,7 @@ import {
   type CardDetails,
 } from "@/components/credit-card/CreditCard";
 import { CardForm } from "@/components/credit-card/CardForm";
+import { AmbientBackground } from "@/components/credit-card/AmbientBackground";
 
 const DEMO: CardDetails = {
   cardNumber: "4242 4242 4242 4242",
@@ -30,9 +31,10 @@ export default function HomePage() {
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#050506] text-white">
+      <AmbientBackground reducedMotion={reducedMotion} />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        className="pointer-events-none absolute inset-0 opacity-[0.28]"
         style={{
           backgroundImage: `
             linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px),
@@ -42,10 +44,6 @@ export default function HomePage() {
           maskImage:
             "radial-gradient(ellipse 70% 60% at 50% 35%, black 20%, transparent 75%)",
         }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[42vh] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.07),transparent_60%)]"
       />
 
       <main className="relative mx-auto grid min-h-dvh w-full max-w-5xl grid-cols-1 content-center gap-10 px-5 py-12 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-x-16 lg:gap-y-8 lg:py-16">
@@ -57,8 +55,8 @@ export default function HomePage() {
             Card
           </h1>
           <p className="max-w-md text-sm leading-relaxed text-white/55 sm:text-[15px]">
-            A flipping demo card with a WebGPU iridescent sheen. Pointer tilt,
-            smooth flip, and a CSS fallback when GPU is unavailable.
+            Idle 3D float, drifting holographic sheen, and touch/gyro tilt —
+            with animated CSS fallbacks when WebGPU is unavailable.
           </p>
         </header>
 
@@ -69,7 +67,7 @@ export default function HomePage() {
             reducedMotion={reducedMotion}
           />
           <p className="mt-6 hidden text-center font-mono text-[10px] tracking-[0.22em] text-white/30 lg:block">
-            MOVE TO TILT · FOCUS CVV TO FLIP
+            IDLE FLOAT · MOVE / DRAG TO TILT · CVV TO FLIP
           </p>
         </section>
 
@@ -81,7 +79,8 @@ export default function HomePage() {
             onCvvBlur={() => setFlipped(false)}
           />
           <p className="mt-4 text-[11px] leading-relaxed text-white/35">
-            Fake Stripe-style test number only. Focus CVV to flip the card.
+            Fake Stripe-style test number only. Focus CVV to flip the card. On
+            phones, drag the card or tap once to enable gyro where supported.
           </p>
         </section>
       </main>
